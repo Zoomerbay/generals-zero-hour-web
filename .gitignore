@@ -1,0 +1,10 @@
+# Never publish the files of the game
+/play/game/*
+!/play/game/README.txt
+*.big
+*.BIG
+# Your saved games, your certificate, what the build makes
+/play/saves/
+*.pem
+/engine/build/
+__pycache__/

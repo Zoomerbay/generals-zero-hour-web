@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<title>Carte tactique · Heure H</title>
+<style>
+  :root { color-scheme: dark; font: 16px/1.4 system-ui, sans-serif; background: #0b1020; color: #eef1fb; --or: #e6f56a; --trait: #33407f; --moi: #72e36c; }
+  * { box-sizing: border-box; } [hidden] { display: none !important; } body { margin: 0; }
+  button, a.bouton { font: inherit; color: inherit; min-height: 44px; padding: 6px 12px; border: 1px solid var(--trait); border-radius: 8px; background: #161e46; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  button:active { background: #2b3a86; } button:disabled { opacity: .4; cursor: default; }
+  :is(button, a):focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
+  #accueil { min-height: 100dvh; display: grid; align-content: center; justify-items: stretch; gap: 14px; width: min(420px, 100%); margin: auto; padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom)); }
+  h1 { margin: 0; font-size: 26px; line-height: 1.15; } p { margin: 0; color: #b9c3ea; } #liste { display: grid; gap: 8px; } #liste button { min-height: 54px; background: #26317f; border-color: #a9b8ff; color: var(--or); font-weight: 600; font-size: 18px; } .erreur { color: #ffa59c; }
+  #jeu { position: fixed; inset: 0; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); overscroll-behavior: none; }
+  #fond { position: relative; overflow: hidden; background: #05070f; } #carte { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .range #carte { height: calc(100% - 62px); }
+  @media (min-height: 421px) { #fond #carte { top: calc(56px + env(safe-area-inset-top)); height: calc(100% - 56px - env(safe-area-inset-top)); } #fond.range #carte { height: calc(100% - 118px - env(safe-area-inset-top)); } }
+  #types { position: absolute; left: 0; right: 0; bottom: 0; height: 62px; padding: 5px max(6px, env(safe-area-inset-right)) 5px max(6px, env(safe-area-inset-left)); display: flex; gap: 5px; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; background: #0b1020; } #types::-webkit-scrollbar { display: none; }
+  #types button { flex: none; width: 52px; min-height: 0; padding: 2px; flex-direction: column; gap: 0; touch-action: pan-x; } #types svg { width: 28px; height: 28px; fill: var(--moi); pointer-events: none; } #types .ombre { fill: #05070fd0; } #types b { font-size: 13px; line-height: 1.2; font-variant-numeric: tabular-nums; } #types .on { border-color: #fff; background: #2b3a86; }
+  #haut { position: absolute; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; pointer-events: none; font-size: 14px; font-variant-numeric: tabular-nums; }
+  #haut > * { background: #0b1020cc; border-radius: 8px; padding: 6px 10px; min-height: 32px; } #haut button { pointer-events: auto; min-height: 44px; margin-left: auto; border: 1px solid var(--trait); } #haut #choix { margin-left: 0; } #choix::after { content: "✕"; margin-left: 8px; color: #b9c3ea; } #choix:disabled { opacity: 1; border-color: transparent; } #choix:disabled::after { content: none; } #survie { display: flex; align-items: center; gap: 8px; } #survie button { margin: -2px -6px -2px 0; min-height: 36px; background: var(--or); color: #14180a; border: 0; font-weight: 600; }
+  #panneau { display: grid; gap: 8px; padding: 8px max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); background: #0f1636; border-top: 1px solid var(--trait); align-content: start; }
+  .modes { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--trait); border-radius: 8px; overflow: hidden; } .modes button { border: 0; border-radius: 0; padding: 4px; font-size: 14px; background: none; } .modes [aria-pressed=true] { background: var(--or); color: #14180a; font-weight: 600; }
+  .unites { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; } .unites button { flex-direction: column; gap: 0; padding: 5px 2px; font-size: 12px; line-height: 1.25; } .unites svg { width: 26px; height: 26px; fill: var(--moi); } .unites b { font-size: 16px; font-variant-numeric: tabular-nums; } .unites .on { border-color: #fff; background: #2b3a86; }
+  .bas { display: grid; grid-template-columns: repeat(4, 1fr) 1.4fr 1.6fr; gap: 6px; } .bas button { padding: 4px; font-size: 14px; } .bas .plein { border-color: var(--moi); }
+  #vue { display: flex; gap: 6px; } #vue button { flex: 1; font-size: 14px; }
+  #sansradar { position: absolute; inset: 0; margin: auto; width: min(320px, calc(100% - 32px)); height: max-content; text-align: center; font-size: 15px; } #sansradar b { display: block; color: #eef1fb; font-size: 20px; margin-bottom: 6px; }
+  @media (max-width: 440px) { #survie { order: 1; } }
+  :is(.aveugle [data-mode=choisir], .aveugle [data-mode=attaquer]) { opacity: .4; pointer-events: none; }
+  #aide { font-size: 13px; line-height: 18px; min-height: 36px; }
+  @media (min-aspect-ratio: 11/10) {
+    #jeu { grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(250px, 32vw, 330px); } #panneau { border-top: 0; border-left: 1px solid var(--trait); padding-top: max(8px, env(safe-area-inset-top)); padding-left: 8px; overflow-y: auto; gap: 10px; }
+    .modes { grid-template-columns: 1fr 1fr; } .unites { grid-template-columns: repeat(3, 1fr); } .bas { grid-template-columns: repeat(4, 1fr); } .bas .large { grid-column: span 2; } #haut { right: 8px; }
+  }
+  @media (min-aspect-ratio: 11/10) and (max-height: 420px) { #panneau { gap: 6px; } .modes { grid-template-columns: repeat(4, auto); } .modes button { font-size: 11.5px; padding: 0; letter-spacing: -.02em; white-space: nowrap; } #haut { font-size: 12px; gap: 5px; } #haut > * { padding: 6px 7px; } #aide { display: none; } #panneau button { min-height: 40px; } .unites svg { width: 20px; height: 20px; } }
+</style>
+</head>
+<body>
+<main id="accueil">
+  <h1>Carte tactique</h1>
+  <p id="texte" role="status">Connexion au site…</p>
+  <div id="liste"></div>
+  <button id="autrement" hidden>Essayer un autre chemin</button>
+  <button id="encore" hidden>Réessayer</button>
+  <a class="bouton" href="./">Retour</a>
+</main>
+<div id="jeu" hidden>
+  <div id="fond"><canvas id="carte" role="img" aria-label="Carte de la partie, avec les unités"></canvas>
+    <p id="sansradar" hidden><b>Pas de radar</b>Comme dans le jeu, la carte revient dès que votre camp a un radar alimenté. Les boutons d'unités marchent quand même.</p>
+    <div id="haut"><span id="argent"></span><button id="choix" disabled></button><div id="survie" hidden><span></span><button></button></div><button id="quitter">Quitter</button></div>
+    <div id="types" role="group" aria-label="Choisir par type" hidden></div></div>
+  <div id="panneau">
+    <div class="modes" role="group" aria-label="Ce que fait le doigt sur la carte"><button data-mode="commander">Commander</button><button data-mode="choisir">Encadrer</button><button data-mode="attaquer">Attaquer</button><button data-mode="voir">Écran PC</button></div>
+    <div class="unites" role="group" aria-label="Choisir des unités">
+      <button data-q="0"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M5 21v-3a7 6 0 0 1 14 0v3z"/></svg><span>Soldats</span><b>0</b></button>
+      <button data-q="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 14h20v3a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4zM6 13V9h9v4zM15 10h8v2h-8z"/></svg><span>Véhicules</span><b>0</b></button>
+      <button data-q="2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2 7 9 6v3l-9-3v5l3 2v2l-5-1-5 1v-2l3-2v-5l-9 3v-3l9-6z"/></svg><span>Aériens</span><b>0</b></button>
+      <button data-q="4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15a9 9 0 0 1 6-8.500V11h1.500V5h3v6H15V6.500A9 9 0 0 1 21 15zM2 16h20v3H2z"/></svg><span>Ouvriers</span><b>0</b></button>
+      <button data-q="8"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1.200 4v5.500l4 2.400-1.200 2-5-3V6z"/></svg><span>Libres</span><b>0</b></button>
+      <button data-q="9"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.500 7 .8-5.200 4.800 1.400 7L12 17.600 5.800 21l1.400-7L2 9.300l7-.8z"/></svg><span>Armée</span><b>0</b></button>
+    </div>
+    <div class="bas"><button data-g="1">1</button><button data-g="2">2</button><button data-g="3">3</button><button data-g="4">4</button><button class="large" data-o="6">Stop</button><button class="large" data-o="7">Disperser</button></div>
+    <div id="vue"><button disabled>Vue de l'unité</button><button hidden>Retour</button></div>
+    <p id="aide" role="status"></p>
+  </div>
+</div>
+<script src="icones.js"></script>
+<script src="carte.js"></script>
+<script src="survie.js"></script>
+<script src="vue.js"></script>
+<script>
+'use strict';
+const $ = i => document.getElementById(i), MAX = 4095, toile = $('carte'), x = toile.getContext('2d');
+const COULEURS = ['#72e36c', '#62b0ff', '#ff5a4a', '#f2cc4d'], AIDES = { commander: 'Touchez vos unités, puis l\'endroit où aller. L\'écran du PC ne bouge pas.', choisir: 'Encadrez un groupe avec le doigt.', attaquer: 'Touchez un ennemi ou un endroit à attaquer.', voir: 'Touchez ou glissez : l\'écran du PC y va.' };
+let radar = false, regard = [0, 0], objets = new Map(), avantLe = 0, taille = [1, 1], cadre = [], mode = 'commander', partie = false, terrain = null, brume = null, vue = { z: 1, x: MAX / 2, y: MAX / 2 }, L = 0, H = 0, ondes = [], rect = null, pretes = new Set();
+const ordre = (o, a = 0, b = 0, t = '') => Carte.envoyer(JSON.stringify([o, Math.round(a), Math.round(b), t]));
+
+// --- Ce que dit l'ordinateur ---
+const image = (n, f) => { const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), d = g.createImageData(n, n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) f(d.data, ((n - 1 - j) * n + i) * 4, j * n + i); g.putImageData(d, 0, 0); return c; };
+function message(t) {
+  const c = t.slice(1);
+  if (t[0] === 'T') { terrain = c.length === 76800 ? image(160, (d, o, k) => { for (let i = 0; i < 3; i++) d[o + i] = (c.charCodeAt(k * 3 + i) - 48) * 4.05; d[o + 3] = 255; }) : null; vue = { z: 1, x: MAX / 2, y: MAX / 2 }; }
+  else if (t[0] === 'B') { if (c.length === 4096) brume = image(64, (d, o, k) => { d[o + 3] = [0, 95, 215][+c[k]]; }); }
+  else if (t[0] === 'S') dire(JSON.parse(c));
+  else if (t[0] === 'O') lire(c);
+}
+function lire(c) {
+  partie = !!c; const l = c.split('\n'), e = l[0].split(' ').map(Number), neuf = new Map(), t = performance.now(), p = progres(t);
+  if (c) { taille = [e[0], e[1]]; radar = !!e[4]; cadre = e.slice(5); $('argent').textContent = e[3].toLocaleString('fr-FR') + ' $'; }
+  for (const s of l.slice(1)) {
+    const m = s.split(' '), [id, q, cote, f, a, b, r, vie] = m.map(Number), v = objets.get(id), k = sorte(q, +m[8] || 0, m[9] || '');
+    if (v && cote === 0 && vie < v.vie && radar && t - (alertes.get(id) || -9e9) > 1500) { alertes.set(id, t); ondes.push({ x: a, y: b, c: COULEURS[2], t }); }   // une de mes unités est touchée
+    neuf.set(id, { id, q, cote, f, k, x: a, y: b, r: r / 100, vie, dx: v ? v.dx + (v.x - v.dx) * p : a, dy: v ? v.dy + (v.y - v.dy) * p : b });
+  }
+  objets = neuf; avantLe = t; if (!c) { cadre = []; $('argent').textContent = 'Pas de partie en cours'; }
+  $('sansradar').hidden = !partie || radar; $('jeu').classList.toggle('aveugle', partie && !radar); compter();
+}
+// L'icône d'une unité ; le même modèle revient souvent, la réponse est gardée.
+const sortes = new Map(), alertes = new Map(), sorte = (q, n, nom) => { const c = q + ' ' + n + nom; let k = sortes.get(c); if (!k) sortes.set(c, k = Icones.type(q, n, nom)); return k; };
+const miens = f => [...objets.values()].filter(o => o.cote === 0 && o.f & 4 && f(o)), genre = q => q === 9 ? o => o.q < 3 : q === 8 ? o => o.q === 4 && o.f & 2 : o => o.q === q;
+function compter() {
+  const pris = [...objets.values()].filter(o => o.f & 1), choisies = pris.length, seul = choisies && pris.every(o => o.k === pris[0].k);
+  $('choix').textContent = seul ? Icones.nom(pris[0].k) + (choisies > 1 ? ' × ' + choisies : '') : choisies ? choisies + ' choisies' : 'Rien de choisi'; $('choix').disabled = !choisies; ranger(choisies);
+  for (const b of document.querySelectorAll('[data-q]')) {
+    const l = miens(genre(+b.dataset.q));
+    b.children[2].textContent = l.length; b.disabled = !l.length;
+    b.classList.toggle('on', !!l.length && choisies === l.length && l.every(o => o.f & 1));
+  }
+  for (const b of document.querySelectorAll('[data-o]')) b.disabled = !choisies;
+}
+// Une case par type d'unité que je possède ; les cases restent en place pour ne pas perdre un appui.
+const cases = new Map();
+function ranger(choisies) {
+  const n = new Map(); for (const o of miens(o => o.q < 3 || o.q === 4)) { const c = n.get(o.k) || n.set(o.k, [0, 0]).get(o.k); c[0]++; c[1] += o.f & 1; }
+  for (const [k, b] of cases) if (!n.has(k)) { b.remove(); cases.delete(k); }
+  for (const k of Icones.tous) {
+    const c = n.get(k); if (!c) continue; let b = cases.get(k);
+    if (!b) {
+      b = document.createElement('button'); b.dataset.k = k; b.innerHTML = Icones.svg(k) + '<b></b>'; cases.set(k, b); b.onclick = () => prendre(miens(o => o.k === k), b);
+      $('types').insertBefore(b, [...$('types').children].find(e => Icones.tous.indexOf(e.dataset.k) > Icones.tous.indexOf(k)) || null);
+    }
+    b.lastChild.textContent = c[0]; b.setAttribute('aria-label', Icones.nom(k) + ' : ' + c[0]); b.classList.toggle('on', c[1] === c[0] && choisies === c[0]);
+  }
+  $('types').hidden = !cases.size; $('fond').classList.toggle('range', !!cases.size);
+}
+function dire(s) {
+  regard = [s[4] || 0, s[5] || 0]; const v = $('vue'), q = Vue.dire(...regard); v.children[0].textContent = q || 'Vue de l\'unité'; v.children[0].disabled = !q; v.children[1].hidden = !q || !regard[0];   // toujours là : la carte ne doit pas se décaler sous le doigt
+  const d = s[0] === -1 ? null : Survie.dire(s); $('survie').hidden = !d; if (!d) return;
+  const [t, b] = $('survie').children; t.textContent = d[0]; b.textContent = d[1]; b.hidden = !d[1];
+}
+$('vue').children[0].onclick = () => ordre(21); $('vue').children[1].onclick = () => ordre(22);
+$('survie').children[1].onclick = () => ordre(20);
+
+// --- Dessin ---
+const progres = t => Math.min(1, (t - avantLe) / 260);
+const echelle = () => { const m = Math.min(L / taille[0], H / taille[1]) * vue.z; return [m * taille[0] / MAX, m * taille[1] / MAX]; };
+const vers = (a, b) => { const [ex, ey] = echelle(); return [L / 2 + (a - vue.x) * ex, H / 2 - (b - vue.y) * ey]; };
+const depuis = (a, b) => { const [ex, ey] = echelle(), n = v => Math.max(0, Math.min(MAX, v)); return [n(vue.x + (a - L / 2) / ex), n(vue.y - (b - H / 2) / ey)]; };
+function borner() { vue.z = Math.max(1, Math.min(8, vue.z)); const [ex, ey] = echelle(); for (const [k, e, l] of [['x', ex, L], ['y', ey, H]]) { const d = l / e / 2; vue[k] = 2 * d >= MAX ? MAX / 2 : Math.max(d, Math.min(MAX - d + (k === 'y' && !toile.offsetTop ? 56 / e : 0), vue[k])); } }
+function icone(o, a, b, s) {
+  const i = Icones.image(o.k, COULEURS[o.cote], o.f & 1 ? '#fff' : '#05070f', Math.round(s * (o.q === 0 ? .85 : o.q === 2 ? 1.2 : 1)), Math.min(3, devicePixelRatio));
+  if (Icones.fixe(o.k)) x.drawImage(i.c, a - i.l / 2, b - i.l / 2, i.l, i.l); else { x.save(); x.translate(a, b); x.rotate(Math.PI / 2 - o.r); x.drawImage(i.c, -i.l / 2, -i.l / 2, i.l, i.l); x.restore(); }
+  if (o.vie < 98 && o.q !== 5 && (o.f & 1 || o.q !== 0)) { s /= 2; x.fillStyle = '#05070fcc'; x.fillRect(a - s - 1, b + s + 2, 2 * s + 2, 4); x.fillStyle = o.vie > 60 ? '#72e36c' : o.vie > 30 ? '#f2cc4d' : '#ff5a4a'; x.fillRect(a - s, b + s + 3, 2 * s * o.vie / 100, 2); }
+}
+const position = (o, p) => vers(o.dx + (o.x - o.dx) * p, o.dy + (o.y - o.dy) * p);
+function dessiner(t) {
+  requestAnimationFrame(dessiner); if ($('jeu').hidden) return;
+  const d = Math.min(3, devicePixelRatio), r = toile.getBoundingClientRect(); L = r.width; H = r.height;
+  if (toile.width !== Math.round(L * d) || toile.height !== Math.round(H * d)) { toile.width = Math.round(L * d); toile.height = Math.round(H * d); }
+  borner(); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, L, H); if (!partie || !radar) return;
+  const [g, h] = vers(0, MAX), [e, b] = vers(MAX, 0), p = progres(t); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+  if (terrain) x.drawImage(terrain, g, h, e - g, b - h); else { x.fillStyle = '#4b4a38'; x.fillRect(g, h, e - g, b - h); }
+  if (brume) { x.save(); x.beginPath(); x.rect(g, h, e - g, b - h); x.clip(); x.drawImage(brume, g, h, e - g, b - h); x.restore(); }
+  const s = Math.min(38, 17 + 4 * vue.z); for (const pris of [0, 1]) for (const q of [5, 3, 4, 1, 0, 2]) for (const o of objets.values()) if (o.q === q && (o.f & 1) === pris) { const [i, j] = position(o, p); if (i > -30 && j > -30 && i < L + 30 && j < H + 30) icone(o, i, j, s); }
+  if (cadre.length === 8) { x.strokeStyle = '#fffc'; x.lineWidth = 1.5; x.beginPath(); for (let i = 0; i < 8; i += 2) x.lineTo(...vers(cadre[i], cadre[i + 1])); x.closePath(); x.stroke(); }
+  ondes = ondes.filter(o => t - o.t < 700); for (const o of ondes) { const v = (t - o.t) / 700; x.strokeStyle = o.c; x.globalAlpha = 1 - v; x.lineWidth = 3; x.beginPath(); x.arc(...vers(o.x, o.y), 6 + 22 * v, 0, 7); x.stroke(); x.globalAlpha = 1; }
+  if (rect) { x.fillStyle = '#fff2'; x.strokeStyle = '#fff'; x.lineWidth = 1.5; const q = [rect[0], rect[1], rect[2] - rect[0], rect[3] - rect[1]]; x.fillRect(...q); x.strokeRect(...q); }
+}
+requestAnimationFrame(dessiner);
+
+// --- Le doigt ---
+const doigts = new Map(); let geste = '', debut = null, pince = null, regardLe = 0, main = null, appui = 0;
+const proche = (a, b, f, n = 28) => { let m = null; for (const o of objets.values()) if (f(o)) { const [i, j] = position(o, 1), d = Math.hypot(i - a, j - b); if (d < n) { n = d; m = o; } } return m; };
+const onde = (a, b, c) => ondes.push({ x: a, y: b, c, t: performance.now() });
+const choisir = l => { if (l.length) ordre(2, 0, 0, l.slice(0, 400).map(o => o.id).join(' ')); };
+const regarder = (a, b, force) => { const t = performance.now(); if (!force && t - regardLe < 60) return; regardLe = t; ordre(1, ...depuis(a, b)); };
+const unitesPrises = () => [...objets.values()].some(o => o.f & 1 && o.q !== 3), manque = () => aide('Choisissez d\'abord des unités.', 3000);
+const envoyer = (a, b) => { if (!unitesPrises()) return manque(); const [i, j] = depuis(a, b); ordre(3, i, j); onde(i, j, COULEURS[0]); };
+let dernier = [0, 0];   // deux appuis sur la même unité : toutes celles de ce type à l'écran
+function prendreUne(o) {
+  const t = performance.now(), encore = dernier[0] === o.id && t - dernier[1] < 400; dernier = [o.id, t]; onde(o.x, o.y, '#fff');
+  if (!encore) return choisir([o]); const l = miens(v => { const [i, j] = position(v, 1); return v.k === o.k && i >= 0 && j >= 0 && i <= L && j <= H; }); choisir(l); aide(Icones.nom(o.k) + ' : ' + l.length + ' à l\'écran.', 3000);
+}
+function agir(a, b) {
+  if (mode === 'voir') return regarder(a, b, true);
+  const prise = unitesPrises(), mien = o => o.cote === 0 && o.f & 4;
+  if (mode === 'choisir') { const o = proche(a, b, mien); if (o) prendreUne(o); return; }
+  if (mode === 'commander') {
+    const o = proche(a, b, o => mien(o) || o.cote === 2, prise ? 20 : 28);
+    if (!o) return envoyer(a, b); if (o.cote === 0) return prendreUne(o); if (!prise) return manque(); ordre(5, o.id); return onde(o.x, o.y, COULEURS[2]);
+  }
+  if (!prise) return manque();
+  const o = proche(a, b, o => o.cote === 2), [i, j] = depuis(a, b); if (o) { ordre(5, o.id); onde(o.x, o.y, COULEURS[2]); } else { ordre(4, i, j); onde(i, j, COULEURS[2]); }
+}
+const lieu = e => { const r = toile.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+const deux = () => { const [a, b] = [...doigts.values()]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1]))]; };
+toile.onpointerdown = e => {
+  if (!partie || !radar || e.button) return; try { toile.setPointerCapture(e.pointerId); } catch {} doigts.set(e.pointerId, lieu(e));
+  if (doigts.size === 1) { geste = 'un'; debut = main = lieu(e); clearTimeout(appui); if (mode === 'commander') appui = setTimeout(() => { if (geste === 'un') { geste = 'fin'; envoyer(...debut); } }, 500); } else if (doigts.size === 2) { clearTimeout(appui); geste = 'deux'; rect = null; pince = deux(); }
+};
+toile.onpointermove = e => {
+  if (!doigts.has(e.pointerId)) return; const p = lieu(e); doigts.set(e.pointerId, p);
+  if (geste === 'deux' && doigts.size >= 2) {
+    const n = deux(), [i, j] = [vue.x + (pince[0] - L / 2) / echelle()[0], vue.y - (pince[1] - H / 2) / echelle()[1]];   // le point sous les doigts y reste
+    vue.z = Math.max(1, Math.min(8, vue.z * n[2] / pince[2])); const [ex, ey] = echelle(); vue.x = i - (n[0] - L / 2) / ex; vue.y = j + (n[1] - H / 2) / ey; borner(); pince = n; return;
+  }
+  if (geste === 'un' && Math.hypot(p[0] - debut[0], p[1] - debut[1]) > 10) geste = 'glisse';
+  if (geste === 'glisse') { if (mode === 'voir') regarder(...p); else if (mode === 'choisir') rect = [...debut, ...p]; else { const [ex, ey] = echelle(); vue.x -= (p[0] - main[0]) / ex; vue.y += (p[1] - main[1]) / ey; main = p; borner(); } }   // la carte du téléphone glisse, pas l'écran du PC
+};
+toile.onpointerup = toile.onpointercancel = e => {
+  if (!doigts.delete(e.pointerId)) return; clearTimeout(appui); const p = lieu(e), fini = e.type === 'pointerup';
+  if (geste === 'un' && fini) agir(...debut);
+  else if (geste === 'glisse' && fini) {
+    if (mode === 'voir') regarder(...p, true);
+    else if (rect) { const [a, b, c, d] = [Math.min(rect[0], rect[2]), Math.min(rect[1], rect[3]), Math.max(rect[0], rect[2]), Math.max(rect[1], rect[3])], dans = o => { const [i, j] = position(o, 1); return i >= a && i <= c && j >= b && j <= d; }, l = miens(o => o.q < 3 && dans(o)); choisir(l.length ? l : miens(o => o.q === 4 && dans(o))); }
+    else if (vue.z === 1) aide('Écartez deux doigts pour agrandir la carte.', 3000);
+  }
+  rect = null; if (!doigts.size) geste = ''; else if (geste !== 'deux') geste = 'fin';
+};
+toile.onwheel = e => { e.preventDefault(); vue.z *= Math.exp(-e.deltaY / 400); borner(); };
+for (const n of ['touchstart', 'touchmove']) toile.addEventListener(n, e => e.preventDefault(), { passive: false });
+for (const n of ['gesturestart', 'dblclick', 'contextmenu']) document.addEventListener(n, e => e.preventDefault());
+
+// --- Le panneau ---
+let info = 0; const aide = (t, ms) => { clearTimeout(info); $('aide').textContent = t; if (ms) info = setTimeout(() => { $('aide').textContent = AIDES[mode]; }, ms); };
+function changer(m) { mode = m; for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', b.dataset.mode === m); aide(AIDES[m]); }
+for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => changer(b.dataset.mode);
+// Un second appui sur le même bouton centre la carte du téléphone sur ces unités ; l'écran du PC n'y va qu'en mode « Écran PC ».
+function prendre(l, b) {
+  if (!l.length) return; if (!b.classList.contains('on')) return choisir(l);
+  const m = k => l.reduce((s, o) => s + o[k], 0) / l.length, i = m('x'), j = m('y'), c = l.reduce((a, o) => Math.hypot(o.x - i, o.y - j) < Math.hypot(a.x - i, a.y - j) ? o : a);
+  if (mode === 'voir') ordre(10, c.id); else if (!radar) return aide('Pour y amener l\'écran du PC : « Écran PC », puis ce bouton.', 4000); else { vue.z = Math.max(vue.z, 2.5); vue.x = c.x; vue.y = c.y; borner(); }
+  if (radar) onde(c.x, c.y, '#fff');
+}
+for (const b of document.querySelectorAll('[data-q]')) b.onclick = () => prendre(miens(genre(+b.dataset.q)), b);
+$('choix').onclick = () => ordre(2);
+let groupeLe = [0, 0];   // deux rappels rapides du même groupe déplaceraient l'écran du PC : le second est retenu
+for (const b of document.querySelectorAll('[data-g]')) {
+  const n = +b.dataset.g; let long = 0, fait = false; b.setAttribute('aria-label', 'Groupe ' + n);
+  b.onpointerdown = () => { fait = false; clearTimeout(long); long = setTimeout(() => { fait = true; if (![...objets.values()].some(o => o.f & 1)) return aide('Choisissez d\'abord des unités.', 3000); ordre(8, n); pretes.add(n); b.classList.add('plein'); aide('Groupe ' + n + ' enregistré.', 3000); }, 500); };
+  b.onpointerup = b.onpointercancel = b.onpointerleave = () => clearTimeout(long);
+  b.onclick = () => { if (fait) return; if (!pretes.has(n)) aide('Restez appuyé pour enregistrer le groupe ' + n + '.', 3000); const t = performance.now(); if (mode !== 'voir' && groupeLe[0] === n && t - groupeLe[1] < 900) return; groupeLe = [n, t]; ordre(9, n); };
+}
+for (const b of document.querySelectorAll('[data-o]')) b.onclick = () => ordre(+b.dataset.o);
+changer('commander');
+
+// --- Liaison ---
+let ordis = [], ecran = null; const veiller = async () => { try { ecran = await navigator.wakeLock?.request('screen'); } catch {} };
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('jeu').hidden) veiller(); });
+const texte = (t, e) => { $('texte').textContent = t; $('texte').classList.toggle('erreur', !!e); };
+const tel = Carte.telephone({
+  message,
+  liste(l) {
+    ordis = l; $('liste').replaceChildren(...(l.length > 1 ? l : []).map(a => { const b = document.createElement('button'); b.textContent = a.nom; b.onclick = () => tel.choisir(a); return b; }));
+    if (!l.length) texte('Sur le PC, dans le jeu, cliquez sur « Téléphone » en haut à droite. La carte s\'ouvrira ici.'); else if (l.length > 1 && $('texte').textContent.startsWith('Sur le PC')) texte('Quel ordinateur ?');
+  },
+  etat(q, t) {
+    const ok = q === 'relie'; $('jeu').hidden = !ok; $('accueil').hidden = ok; $('autrement').hidden = q !== 'bloque'; $('encore').hidden = q !== 'arret';
+    if (ok) veiller(); else { ecran?.release().catch(() => {}); ecran = null; }
+    texte({ liaison: 'Liaison avec ' + t + '…', bloque: 'Le PC est trouvé, mais les deux appareils ne peuvent pas se parler directement. L\'autre chemin demande leur adresse internet à un service de Cloudflare ; la partie ne passe pas par lui.', coupe: 'Liaison coupée. Nouvel essai…', arret: t }[q] || '', q === 'arret' || q === 'bloque');
+  },
+});
+$('autrement').onclick = () => { $('autrement').hidden = true; tel.autrement(ordis[0]); };
+$('encore').onclick = () => { $('encore').hidden = true; tel.chercher(); };
+$('quitter').onclick = () => { location.href = './'; };
+tel.chercher();
+</script>
+</body>
+</html>
