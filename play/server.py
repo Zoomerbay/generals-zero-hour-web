@@ -265,7 +265,7 @@ class Handler(BaseHTTPRequestHandler):
         u = urlsplit(self.path)
         if u.path in ('/', '/generals'):
             self.send_response(302)
-            self.send_header('Location', '/generals/')
+            self.send_header('Location', '/generals/' + ('?ancien' if 'ancien' in u.query else ''))
             self.send_header('Content-Length', '0')
             self.end_headers()
         elif u.path == '/sauvegardes.php':
